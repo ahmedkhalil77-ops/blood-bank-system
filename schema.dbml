@@ -1,0 +1,87 @@
+// Paste this into https://dbdiagram.io/d to generate the ERD.
+Project blood_bank {
+  database_type: 'SQLite'
+  Note: 'Blood Bank Management System (BBMS)'
+}
+
+Table users {
+  user_id integer [pk, increment]
+  username text [not null, unique]
+  password_hash text [not null]
+  full_name text [not null]
+  role text [not null, note: 'Admin | Staff']
+  is_active integer [not null, default: 1]
+  created_at text [not null]
+}
+
+Table hospitals {
+  hospital_id integer [pk, increment]
+  name text [not null, unique]
+  city text [not null]
+  phone text
+  contact_person text
+}
+
+Table donors {
+  donor_id integer [pk, increment]
+  full_name text [not null]
+  national_id text [not null, unique]
+  gender text [not null]
+  birth_date text [not null]
+  blood_type text [not null]
+  phone text
+  city text
+  last_donation_date text
+  registered_by integer [not null]
+}
+
+Table donations {
+  donation_id integer [pk, increment]
+  donor_id integer [not null]
+  donation_date text [not null]
+  volume_ml integer [not null]
+  hemoglobin_level real
+  screening_result text [not null, note: 'Passed | Failed']
+  recorded_by integer [not null]
+}
+
+Table blood_units {
+  unit_id integer [pk, increment]
+  donation_id integer [not null]
+  blood_type text [not null]
+  component text [not null, note: 'Whole Blood | Red Cells | Plasma | Platelets']
+  collected_date text [not null]
+  expiry_date text [not null]
+  status text [not null, note: 'Available | Reserved | Issued | Expired | Discarded']
+}
+
+Table blood_requests {
+  request_id integer [pk, increment]
+  hospital_id integer [not null]
+  patient_name text [not null]
+  blood_type text [not null]
+  component text [not null]
+  units_needed integer [not null]
+  urgency text [not null, note: 'Normal | Urgent | Emergency']
+  status text [not null, note: 'Pending | Partially Fulfilled | Fulfilled | Rejected']
+  request_date text [not null]
+  created_by integer [not null]
+}
+
+Table request_allocations {
+  allocation_id integer [pk, increment]
+  request_id integer [not null]
+  unit_id integer [not null, unique]
+  issued_date text [not null]
+  issued_by integer [not null]
+}
+
+Ref: donors.registered_by > users.user_id
+Ref: donations.donor_id > donors.donor_id
+Ref: donations.recorded_by > users.user_id
+Ref: blood_units.donation_id > donations.donation_id
+Ref: blood_requests.hospital_id > hospitals.hospital_id
+Ref: blood_requests.created_by > users.user_id
+Ref: request_allocations.request_id > blood_requests.request_id
+Ref: request_allocations.unit_id - blood_units.unit_id
+Ref: request_allocations.issued_by > users.user_id
