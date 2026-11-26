@@ -125,4 +125,260 @@ def create_tables():
         """)
 
 
+        ###########################################################################
+        ###########################################################################
+
+
+def seed_data():
+    with get_connection() as conn:
+        # التأكد من أن القاعدة فارغة حتى لا تتكرر البيانات عند إعادة التشغيل
+        if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] > 0:
+            return
+
+        # 1. المستخدمون 
+        users_data = [
+            ("admin", hash_password("admin123"), "Ahmed Khalil", "Admin", 1, "2026-11-01"),
+            ("staff1", hash_password("staff123"), "Ahmed Wael", "Staff", 1, "2026-11-01"),
+        ]
+        conn.executemany("""
+            INSERT INTO users (username, password_hash, full_name, role, is_active, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, users_data)
+
+        # 2. المستشفيات
+        hospitals_data = [
+            ("Benha University Hospital", "Mansoura", "0502200111", "Dr. Hamo Elmorshedy"),
+            ("Cairo General Hospital", "Cairo", "0223456789", "Dr.Khafaga"),
+            ("Alexandria Medical Center", "Alexandria", "034567890", "Dr. Randa Sameh"),
+        ]
+        conn.executemany("""
+            INSERT INTO hospitals (name, city, phone, contact_person)
+            VALUES (?, ?, ?, ?)
+        """, hospitals_data)
+
+        # 3. المتبرعون (يغطون جميع فصائل الدم الثماني مع الوزن)
+        donors_data = [
+            ("Leo Messi", "29901011200111", "Male", "1999-01-01", 75.5, "O+", "01011112222", "Mansoura", "2026-11-10", 1),
+            ("Lamin Yamal", "30105151200222", "Female", "2001-05-15", 62.0, "A+", "01022223333", "Talkha", "2026-11-12", 2),
+            ("Max Verstappen", "29803201200333", "Male", "1998-03-20", 82.0, "B+", "01133334444", "Cairo", "2026-11-15", 2),
+            ("Charles Lecler", "30207101200444", "male", "2002-07-10", 58.5, "O-", "01244445555", "Mansoura", "2026-10-18", 1),
+            ("Lewis Hamilton", "29511051200555", "Male", "1995-11-05", 79.0, "AB+", "01555556666", "Alexandria", "2026-11-18", 2),
+            ("Kim Kardashiane", "30009221200666", "Female", "2000-09-22", 64.0, "A-", "01066667777", "Mansoura", "2026-10-01", 1),
+            ("Kimi Antonelli", "29704121200777", "Male", "1997-04-12", 71.0, "B-", "01177778888", "Cairo", "2026-11-19", 2),
+            ("Mortada Mansour", "30302181200888", "Female", "2003-02-18", 55.0, "AB-", "01288889999", "Talkha", "2026-11-20", 1),
+        ]
+        conn.executemany("""
+            INSERT INTO donors (full_name, national_id, gender, birth_date, weight_kg, blood_type, phone, city, last_donation_date, registered_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, donors_data)
+
+        # 4. التبرعات (7 ناجحة + 1 مرفوضة لاختبار الفحص المخبري)
+        donations_data = [
+            (1, "2026-11-10", 450, 14.2, "Passed", 2),
+            (2, "2026-11-12", 450, 12.8, "Passed", 2),
+            (3, "2026-11-15", 450, 15.0, "Passed", 1),
+            (4, "2026-10-18", 450, 13.1, "Passed", 2),
+            (5, "2026-11-18", 450, 14.5, "Passed", 2),
+            (6, "2026-10-01", 450, 13.0, "Passed", 1),
+            (7, "2026-11-19", 450, 14.8, "Passed", 2),
+            (8, "2026-11-20", 450, 10.9, "Failed", 2),
+        ]
+        conn.executemany("""
+            INSERT INTO donations (donor_id, donation_date, volume_ml, hemoglobin_level, screening_result, recorded_by)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, donations_data)
+
+        # 5. أكياس الدم (بعضها قريب الانتهاء وبعضها متاح وبعضها مصروف/منتهي)
+        blood_units_data = [
+            (1, "O+", "Whole Blood", "2026-11-10", "2026-12-15", "Available"),
+            (1, "O+", "Plasma", "2026-11-10", "2026-11-28", "Available"),      # قريب الانتهاء
+            (2, "A+", "Red Cells", "2026-11-12", "2026-12-17", "Available"),
+            (3, "B+", "Platelets", "2026-11-15", "2026-11-27", "Available"),   # قريب الانتهاء
+            (4, "O-", "Whole Blood", "2026-10-18", "2026-11-29", "Available"), # قريب الانتهاء
+            (5, "AB+", "Red Cells", "2026-11-18", "2026-12-23", "Available"),
+            (6, "A-", "Whole Blood", "2026-10-01", "2026-11-05", "Expired"),   # منتهي الصلاحية
+            (7, "B-", "Red Cells", "2026-11-19", "2026-12-24", "Issued"),      # مصروف لطلب رقم 1
+        ]
+        conn.executemany("""
+            INSERT INTO blood_units (donation_id, blood_type, component, collected_date, expiry_date, status)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, blood_units_data)
+
+        # 6. طلبات المستشفيات
+        requests_data = [
+            (1, "Hassan Ali", "B-", "Red Cells", 1, "Urgent", "Fulfilled", "2026-11-20", 2),
+            (2, "Mona Fathy", "O-", "Whole Blood", 1, "Emergency", "Pending", "2026-11-24", 1),
+            (3, "Ali Gamal", "A+", "Red Cells", 2, "Normal", "Pending", "2026-11-24", 2),
+        ]
+        conn.executemany("""
+            INSERT INTO blood_requests (hospital_id, patient_name, blood_type, component, units_needed, urgency, status, request_date, created_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, requests_data)
+
+        # 7. تخصيص وصرف الكيس رقم 8 للطلب رقم 1
+        conn.execute("""
+            INSERT INTO request_allocations (request_id, unit_id, issued_date, issued_by)
+            VALUES (?, ?, ?, ?)
+        """, (1, 8, "2026-11-21", 2))
+
+
+
+        #########################################################################
+        #########################################################################
+
+
+
+
+# ==================== 1. Users & Auth ====================
+def verify_login(username: str, password: str):
+    with get_connection() as conn:
+        user = conn.execute(
+            "SELECT user_id, username, full_name, role FROM users WHERE username = ? AND password_hash = ? AND is_active = 1",
+            (username, hash_password(password))
+        ).fetchone()
+        return dict(user) if user else None
+
+
+# ==================== 2. Donors (CRUD) ====================
+def add_donor(full_name, national_id, gender, birth_date, weight_kg, blood_type, phone, city, registered_by):
+    with get_connection() as conn:
+        cur = conn.execute("""
+            INSERT INTO donors (full_name, national_id, gender, birth_date, weight_kg, blood_type, phone, city, registered_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (full_name, national_id, gender, birth_date, weight_kg, blood_type, phone, city, registered_by))
+        return cur.lastrowid
+
+
+def search_donors(keyword="", blood_type="All"):
+    query = "SELECT * FROM donors WHERE (full_name LIKE ? OR national_id LIKE ?)"
+    params = [f"%{keyword}%", f"%{keyword}%"]
+    if blood_type != "All":
+        query += " AND blood_type = ?"
+        params.append(blood_type)
+    with get_connection() as conn:
+        return [dict(r) for r in conn.execute(query, params).fetchall()]
+
+
+def update_donor(donor_id, weight_kg, phone, city):
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE donors SET weight_kg = ?, phone = ?, city = ? WHERE donor_id = ?",
+            (weight_kg, phone, city, donor_id)
+        )
+
+
+def delete_donor(donor_id):
+    with get_connection() as conn:
+        conn.execute("DELETE FROM donors WHERE donor_id = ?", (donor_id,))
+
+
+# ==================== 3. Donations & Blood Units ====================
+def record_donation_and_unit(donor_id, volume_ml, hemoglobin, screening_result, blood_type, component, collected_date, expiry_date, staff_id):
+    with get_connection() as conn:
+        cur = conn.execute("""
+            INSERT INTO donations (donor_id, donation_date, volume_ml, hemoglobin_level, screening_result, recorded_by)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (donor_id, collected_date, volume_ml, hemoglobin, screening_result, staff_id))
+        donation_id = cur.lastrowid
+
+        conn.execute("UPDATE donors SET last_donation_date = ? WHERE donor_id = ?", (collected_date, donor_id))
+
+        if screening_result == "Passed":
+            conn.execute("""
+                INSERT INTO blood_units (donation_id, blood_type, component, collected_date, expiry_date, status)
+                VALUES (?, ?, ?, ?, ?, 'Available')
+            """, (donation_id, blood_type, component, collected_date, expiry_date))
+        return donation_id
+
+
+def get_blood_units(blood_type="All", status="Available"):
+    query = "SELECT * FROM blood_units WHERE 1=1"
+    params = []
+    if blood_type != "All":
+        query += " AND blood_type = ?"
+        params.append(blood_type)
+    if status != "All":
+        query += " AND status = ?"
+        params.append(status)
+    query += " ORDER BY expiry_date ASC"
+    with get_connection() as conn:
+        return [dict(r) for r in conn.execute(query, params).fetchall()]
+
+
+def update_unit_status(unit_id, new_status):
+    with get_connection() as conn:
+        conn.execute("UPDATE blood_units SET status = ? WHERE unit_id = ?", (new_status, unit_id))
+
+
+# ==================== 4. Hospitals & Blood Requests ====================
+def get_hospitals():
+    with get_connection() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM hospitals ORDER BY name ASC").fetchall()]
+
+
+def create_request(hospital_id, patient_name, blood_type, component, units_needed, urgency, created_by):
+    today = datetime.now().strftime("%Y-%m-%d")
+    with get_connection() as conn:
+        cur = conn.execute("""
+            INSERT INTO blood_requests (hospital_id, patient_name, blood_type, component, units_needed, urgency, status, request_date, created_by)
+            VALUES (?, ?, ?, ?, ?, ?, 'Pending', ?, ?)
+        """, (hospital_id, patient_name, blood_type, component, units_needed, urgency, today, created_by))
+        return cur.lastrowid
+
+
+def get_requests(status="All"):
+    query = """
+        SELECT br.*, h.name AS hospital_name
+        FROM blood_requests br
+        JOIN hospitals h ON br.hospital_id = h.hospital_id
+    """
+    params = []
+    if status != "All":
+        query += " WHERE br.status = ?"
+        params.append(status)
+    query += " ORDER BY br.request_date DESC"
+    with get_connection() as conn:
+        return [dict(r) for r in conn.execute(query, params).fetchall()]
+
+
+def allocate_unit_to_request(request_id, unit_id, issued_by):
+    today = datetime.now().strftime("%Y-%m-%d")
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT INTO request_allocations (request_id, unit_id, issued_date, issued_by) VALUES (?, ?, ?, ?)",
+            (request_id, unit_id, today, issued_by)
+        )
+        conn.execute("UPDATE blood_units SET status = 'Issued' WHERE unit_id = ?", (unit_id,))
+        conn.execute("UPDATE blood_requests SET status = 'Fulfilled' WHERE request_id = ?", (request_id,))
+
+
+# ==================== 5. Reports & Statistics ====================
+def report_stock_by_blood_type():
+    with get_connection() as conn:
+        return [dict(r) for r in conn.execute("""
+            SELECT blood_type, COUNT(*) AS total_units
+            FROM blood_units
+            WHERE status = 'Available'
+            GROUP BY blood_type
+            ORDER BY total_units DESC
+        """).fetchall()]
+
+
+def report_expiring_soon(days=7):
+    with get_connection() as conn:
+        return [dict(r) for r in conn.execute("""
+            SELECT unit_id, blood_type, component, expiry_date
+            FROM blood_units
+            WHERE status = 'Available'
+              AND date(expiry_date) <= date('now', '+' || ? || ' days')
+            ORDER BY expiry_date ASC
+        """, (days,)).fetchall()]
+
+
+if __name__ == "__main__":
+    create_tables()
+    seed_data()
+    print("Database & Seed Data Ready!")
+
+
 
