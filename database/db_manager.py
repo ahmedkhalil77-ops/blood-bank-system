@@ -165,7 +165,7 @@ def seed_data():
             ("Lewis Hamilton", "29511051200555", "Male", "1995-11-05", 79.0, "AB+", "01555556666", "Alexandria", "2026-11-18", 2),
             ("Kim Kardashiane", "30009221200666", "Female", "2000-09-22", 64.0, "A-", "01066667777", "Mansoura", "2026-10-01", 1),
             ("Kimi Antonelli", "29704121200777", "Male", "1997-04-12", 71.0, "B-", "01177778888", "Cairo", "2026-11-19", 2),
-            ("Mortada Mansour", "30302181200888", "Female", "2003-02-18", 55.0, "AB-", "01288889999", "Talkha", "2026-11-20", 1),
+            ("Mortada Mansour", "30302181200888", "male", "2003-02-18", 55.0, "AB-", "01288889999", "Talkha", "2026-11-20", 1),
         ]
         conn.executemany("""
             INSERT INTO donors (full_name, national_id, gender, birth_date, weight_kg, blood_type, phone, city, last_donation_date, registered_by)
