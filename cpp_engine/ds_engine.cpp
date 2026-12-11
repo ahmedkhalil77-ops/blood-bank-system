@@ -7,19 +7,19 @@
 
 using namespace std;
 
-// هيكل يمثل كيس الدم
+// Struct representing a blood unit
 struct BloodUnit {
     int unit_id;
     string blood_type;
-    string expiry_date; // صيغة YYYY-MM-DD تترتب زمنياً تلقائياً
+    string expiry_date; // YYYY-MM-DD format sorts chronologically automatically
 
-    // معامل المقارنة لبناء Min-Heap (أقرب تاريخ انتهاء في الأعلى)
+// Comparator to build a Min-Heap (earliest expiry date at the top)
     bool operator>(const BloodUnit& other) const {
         return expiry_date > other.expiry_date;
     }
 };
 
-// دالة إرجاع خريطة توافق الفصائل (المُستقبِل -> الفصائل المتبرعة المتوافقة معه)
+// Function returning the blood type compatibility map (recipient -> compatible donor types)
 unordered_map<string, vector<string>> getCompatibilityMap() {
     return {
         {"O-",  {"O-"}},
@@ -37,7 +37,7 @@ int main() {
     string requested_type;
     int n;
 
-    // قراءة الفصيلة المطلوبة وعدد الأكياس المتاحة من بايثون
+// Read the requested blood type and the number of available units from Python
     if (!(cin >> requested_type >> n)) {
         return 1;
     }
@@ -50,14 +50,14 @@ int main() {
 
     const vector<string>& allowed = compat_map[requested_type];
 
-    // Min-Heap لاختيار الكيس الأقرب للانتهاء أولاً
+// Min-Heap to select the unit closest to expiration first
     priority_queue<BloodUnit, vector<BloodUnit>, greater<BloodUnit>> min_heap;
 
     for (int i = 0; i < n; i++) {
         BloodUnit u;
         cin >> u.unit_id >> u.blood_type >> u.expiry_date;
 
-        // إضافة الكيس للـ Min-Heap فقط إذا كانت فصيلته متوافقة مع المطلوب
+// Add the unit to the Min-Heap only if its blood type is compatible with the request
         if (find(allowed.begin(), allowed.end(), u.blood_type) != allowed.end()) {
             min_heap.push(u);
         }

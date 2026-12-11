@@ -9,13 +9,13 @@ def find_best_compatible_unit(requested_blood_type: str):
     if not units:
         return None
 
-    # تجهيز النص المرسل لمحرك C++
+# Prepare the input text to send to the C++ engine
     lines = [f"{requested_blood_type} {len(units)}"]
     for u in units:
         lines.append(f"{u['unit_id']} {u['blood_type']} {u['expiry_date']}")
     input_data = "\n".join(lines) + "\n"
 
-    # تشغيل ملف الـ exe وتمرير البيانات عبر stdin
+# Run the .exe file and pass the data via stdin
     result = subprocess.run(
         ["cpp_engine/ds_engine.exe"],
         input=input_data,
@@ -37,7 +37,7 @@ def find_best_compatible_unit(requested_blood_type: str):
 
 
 if __name__ == "__main__":
-    # تجربة سريعة: طلب فصيلة A+
+# Quick test: request blood type A+
     best = find_best_compatible_unit("A+")
     print("Best matched unit from C++ Engine:", best)
     #& "C:\Program Files\CodeBlocks\MinGW\bin\g++.exe" -static cpp_engine/ds_engine.cpp -o cpp_engine/ds_engine.exe

@@ -19,7 +19,7 @@ def hash_password(password: str) -> str:
 def create_tables():
     with get_connection() as conn:
         
-        # التمريض
+        # Nursing
         conn.execute("""
         CREATE TABLE IF NOT EXISTS users (
             user_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -34,7 +34,7 @@ def create_tables():
 
 
 
-        # المستشفيات
+        # Hospitals
         conn.execute("""
         CREATE TABLE IF NOT EXISTS hospitals (
             hospital_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +45,7 @@ def create_tables():
         )
         """)
 
-        # المتبرعين
+        # Donors
         conn.execute("""
         CREATE TABLE IF NOT EXISTS donors (
             donor_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -63,7 +63,7 @@ def create_tables():
         )
         """)
 
-        # التبرعات
+        # Donations
         conn.execute("""
         CREATE TABLE IF NOT EXISTS donations (
             donation_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -78,7 +78,7 @@ def create_tables():
         )
         """)
 
-        # اكياس الدم 
+        #  Blood_units 
         conn.execute("""
         CREATE TABLE IF NOT EXISTS blood_units (
             unit_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -92,7 +92,7 @@ def create_tables():
         )
         """)
 
-        # طلبات الدم 
+        #  Blood_request 
         conn.execute("""
         CREATE TABLE IF NOT EXISTS blood_requests (
             request_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -110,7 +110,7 @@ def create_tables():
         )
         """)
 
-        # صرف الاكياس للطلبات 
+        # Allocate blood units to requests
         conn.execute("""
         CREATE TABLE IF NOT EXISTS request_allocations (
             allocation_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -127,15 +127,15 @@ def create_tables():
 
         ###########################################################################
         ###########################################################################
+        ################                SEED DATA                 ###################
 
 
 def seed_data():
     with get_connection() as conn:
-        # التأكد من أن القاعدة فارغة حتى لا تتكرر البيانات عند إعادة التشغيل
+# Ensure the database is empty to prevent duplicate data on restart
         if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] > 0:
             return
-
-        # 1. المستخدمون 
+  # 1. Users 
         users_data = [
             ("admin", hash_password("admin123"), "Ahmed Khalil", "Admin", 1, "2026-11-01"),
             ("staff1", hash_password("staff123"), "Ahmed Wael", "Staff", 1, "2026-11-01"),
@@ -144,11 +144,10 @@ def seed_data():
             INSERT INTO users (username, password_hash, full_name, role, is_active, created_at)
             VALUES (?, ?, ?, ?, ?, ?)
         """, users_data)
-
-        # 2. المستشفيات
+ # 2. Hospitals
         hospitals_data = [
-            ("Benha University Hospital", "Mansoura", "0502200111", "Dr. Hamo Elmorshedy"),
-            ("Cairo General Hospital", "Cairo", "0223456789", "Dr.Khafaga"),
+            ("Benha University Hospital", "Mansoura", "0502200111", "Dr.Ahmed Elsaey"),
+            ("Cairo General Hospital", "Cairo", "0223456789", "Dr.Mohamed Khafaga"),
             ("Alexandria Medical Center", "Alexandria", "034567890", "Dr. Randa Sameh"),
         ]
         conn.executemany("""
@@ -156,15 +155,15 @@ def seed_data():
             VALUES (?, ?, ?, ?)
         """, hospitals_data)
 
-        # 3. المتبرعون (يغطون جميع فصائل الدم الثماني مع الوزن)
+# 3. Donors (covering all 8 blood types with weight)
         donors_data = [
-            ("Leo Messi", "29901011200111", "Male", "1999-01-01", 75.5, "O+", "01011112222", "Mansoura", "2026-11-10", 1),
-            ("Lamin Yamal", "30105151200222", "Female", "2001-05-15", 62.0, "A+", "01022223333", "Talkha", "2026-11-12", 2),
-            ("Max Verstappen", "29803201200333", "Male", "1998-03-20", 82.0, "B+", "01133334444", "Cairo", "2026-11-15", 2),
-            ("Charles Lecler", "30207101200444", "male", "2002-07-10", 58.5, "O-", "01244445555", "Mansoura", "2026-10-18", 1),
-            ("Lewis Hamilton", "29511051200555", "Male", "1995-11-05", 79.0, "AB+", "01555556666", "Alexandria", "2026-11-18", 2),
-            ("Kim Kardashiane", "30009221200666", "Female", "2000-09-22", 64.0, "A-", "01066667777", "Mansoura", "2026-10-01", 1),
-            ("Kimi Antonelli", "29704121200777", "Male", "1997-04-12", 71.0, "B-", "01177778888", "Cairo", "2026-11-19", 2),
+            ("Mostafa Wael", "29901011200111", "Male", "1999-01-01", 75.5, "O+", "01011112222", "Mansoura", "2026-11-10", 1),
+            ("Mohamed Shehab", "30105151200222", "Female", "2001-05-15", 62.0, "A+", "01022223333", "Talkha", "2026-11-12", 2),
+            ("Elsaied Mahmoud", "29803201200333", "Male", "1998-03-20", 82.0, "B+", "01133334444", "Cairo", "2026-11-15", 2),
+            ("Abdelnaser Khalil", "30207101200444", "male", "2002-07-10", 58.5, "O-", "01244445555", "Mansoura", "2026-10-18", 1),
+            ("Ziad Houssam", "29511051200555", "Male", "1995-11-05", 79.0, "AB+", "01555556666", "Alexandria", "2026-11-18", 2),
+            ("Samira Mousa", "30009221200666", "Female", "2000-09-22", 64.0, "A-", "01066667777", "Mansoura", "2026-10-01", 1),
+            ("Khalid Noser", "29704121200777", "Male", "1997-04-12", 71.0, "B-", "01177778888", "Cairo", "2026-11-19", 2),
             ("Mortada Mansour", "30302181200888", "male", "2003-02-18", 55.0, "AB-", "01288889999", "Talkha", "2026-11-20", 1),
         ]
         conn.executemany("""
@@ -172,7 +171,7 @@ def seed_data():
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, donors_data)
 
-        # 4. التبرعات (7 ناجحة + 1 مرفوضة لاختبار الفحص المخبري)
+# 4. Donations (7 passed + 1 rejected for lab screening test)
         donations_data = [
             (1, "2026-11-10", 450, 14.2, "Passed", 2),
             (2, "2026-11-12", 450, 12.8, "Passed", 2),
@@ -188,7 +187,7 @@ def seed_data():
             VALUES (?, ?, ?, ?, ?, ?)
         """, donations_data)
 
-        # 5. أكياس الدم (بعضها قريب الانتهاء وبعضها متاح وبعضها مصروف/منتهي)
+# 5. Blood units (some expiring soon, some available, and some issued/expired)
         blood_units_data = [
             (1, "O+", "Whole Blood", "2026-11-10", "2026-12-15", "Available"),
             (1, "O+", "Plasma", "2026-11-10", "2026-11-28", "Available"),      # قريب الانتهاء
@@ -204,7 +203,7 @@ def seed_data():
             VALUES (?, ?, ?, ?, ?, ?)
         """, blood_units_data)
 
-        # 6. طلبات المستشفيات
+# 6. Hospital requests
         requests_data = [
             (1, "Hassan Ali", "B-", "Red Cells", 1, "Urgent", "Fulfilled", "2026-11-20", 2),
             (2, "Mona Fathy", "O-", "Whole Blood", 1, "Emergency", "Pending", "2026-11-24", 1),
@@ -215,7 +214,7 @@ def seed_data():
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, requests_data)
 
-        # 7. تخصيص وصرف الكيس رقم 8 للطلب رقم 1
+# 7. Allocate and issue unit #8 to request #1
         conn.execute("""
             INSERT INTO request_allocations (request_id, unit_id, issued_date, issued_by)
             VALUES (?, ?, ?, ?)
