@@ -1,6 +1,6 @@
 from tkinter import *
 from tkinter import ttk
-from hashlib import sha256
+from database.db_manager import verify_login
 
 #colors
 BG_DARK = "#14070B"
@@ -143,19 +143,13 @@ class login_screen:
             self.error_lbl.config(text="Enter both your username and password.", fg=ERROR)
             return
 
-        entered_hash = sha256(password.encode()).hexdigest()
-        secure_pass = "15e2b0d3c33891ebb0f1ef609ec419420c20e320ce94c65fbc8c3312448eb225"
-
-        if entered_hash == secure_pass and (
-            (username == "admin" and role == "Admin") or
-            (username == "staff" and role == "Staff")
-        ):
+        user = verify_login(username, password)
+        if user and user["role"] == role:
             self.error_lbl.config(text="Signed in. Opening dashboard…", fg=SUCCESS)
-            self.window.after(500, lambda: self.open_dashboard(username, role))
+            self.window.after(500, lambda: self.open_dashboard(user["username"], user["role"]))
         else:
             self.error_lbl.config(text="Username, password or role is incorrect.", fg=ERROR)
-
-
+   
     def open_dashboard(self, username, role):
         for widget in self.window.winfo_children():
             widget.destroy()

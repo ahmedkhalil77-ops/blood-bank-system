@@ -1,7 +1,13 @@
 from tkinter import *
 from tkinter import ttk
 import datetime
-import shared_data
+from database.db_manager import (
+    report_stock_by_blood_type,
+    report_expiring_soon,
+    search_donors,
+    get_blood_units,
+    get_requests,
+)
 
 #colors
 
@@ -176,14 +182,15 @@ class Reports_screen:
             for row in tree.get_children():
                 tree.delete(row)
 
+        all_units = get_blood_units(status="All")
         today = datetime.date.today()
         blood_groups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
         stock_summary = {g: {"Available": 0, "Issued": 0, "Expired": 0, "Total": 0}
                          for g in blood_groups}
 
-        for unit in shared_data.inventory_list:
-            group = unit[UNIT_GROUP]
-            status = unit[UNIT_STATUS]
+        for unit in all_units:
+            group = unit["blood_type"]
+            status = unit["status"]
             if group in stock_summary:
                 if status in stock_summary[group]:
                     stock_summary[group][status] += 1
@@ -201,11 +208,11 @@ class Reports_screen:
                                            totals["Expired"], totals["Total"]), tags=("total",))
 
         attention = 0
-        for unit in shared_data.inventory_list:
-            if unit[UNIT_STATUS] != "Available":
+        for unit in all_units:
+            if unit["status"] != "Available":
                 continue
             try:
-                expiry = datetime.datetime.strptime(unit[UNIT_EXPIRY], "%Y-%m-%d").date()
+                expiry = datetime.datetime.strptime(unit["expiry_date"], "%Y-%m-%d").date()
             except (ValueError, TypeError):
                 continue
             days_left = (expiry - today).days
@@ -218,8 +225,8 @@ class Reports_screen:
                 continue
 
             attention += 1
-            self.tree2.insert("", END, values=(unit[UNIT_ID], unit[UNIT_GROUP],
-                                               unit[UNIT_EXPIRY], label), tags=(tag,))
+            self.tree2.insert("", END, values=(unit["unit_id"], unit["blood_type"],
+                                               unit["expiry_date"], label), tags=(tag,))
 
         self.stat_values["total"].config(text=str(totals["Total"]))
         self.stat_values["available"].config(text=str(totals["Available"]), fg=SUCCESS)
