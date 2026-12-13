@@ -65,6 +65,7 @@ class Dashboard_screen:
         "Inventory": ("Inventory", "Track blood units by type and expiry."),
         "Requests": ("Requests", "Review and fulfil hospital requests."),
         "Reports": ("Reports", "See donation and stock summaries."),
+        "History": ("History", "View system activity log (Admin only)."),
     }
 
     def __init__(self, root):
@@ -101,6 +102,7 @@ class Dashboard_screen:
         self.clear_content()
         from GUI.donor_screen import Donor_screen
         Donor_screen(self.content_area)
+        Donor_screen(self.content_area, self.user_id, self.username, self.role)
 
     def show_inventory(self):
         self._select("Inventory")
@@ -113,6 +115,7 @@ class Dashboard_screen:
         self.clear_content()
         from GUI.Requests_screen import Requests_screen
         Requests_screen(self.content_area)
+        Requests_screen(self.content_area, self.user_id, self.username, self.role)
 
     def show_reports(self):
         self._select("Reports")
@@ -120,10 +123,20 @@ class Dashboard_screen:
         from GUI.Reports_screen import Reports_screen
         Reports_screen(self.content_area)
 
+    def show_history(self):
+      if self.role != "Admin":
+          return
+      self._select("History")
+      self.clear_content()
+      from GUI.History_screen import History_screen
+      History_screen(self.content_area)
+
     def logout(self):
         self.main_frame.destroy()
         from GUI.login import login_screen
         login_screen(self.window).setup_ui()
+        from database.db_manager import log_action
+        log_action(self.user_id, self.username, self.role, "Logout", "User signed out")
 
     def _build_home(self):
         wrap = Frame(self.content_area, bg=BG_DARK)
@@ -245,6 +258,8 @@ class Dashboard_screen:
         self.nav_items["Inventory"] = NavItem(self.sidebar, "Inventory", self.show_inventory)
         self.nav_items["Requests"] = NavItem(self.sidebar, "Requests", self.show_requests)
         self.nav_items["Reports"] = NavItem(self.sidebar, "Reports", self.show_reports)
+        if self.role == "Admin":
+            self.nav_items["History"] = NavItem(self.sidebar, "History", self.show_history)
         for item in self.nav_items.values():
             item.pack(fill=X, pady=1)
 
@@ -295,9 +310,10 @@ class Dashboard_screen:
               anchor="w").pack(fill=X)
 
 
-    def setup_ui(self, username="", role=""):
+    def setup_ui(self, username="", role="", user_id=1):
         self.username = username
         self.role = role
+        self.user_id = user_id
 
         self.window.unbind("<Return>")
         self.window.resizable(True, True)

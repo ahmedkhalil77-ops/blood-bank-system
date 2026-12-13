@@ -1,7 +1,16 @@
 from tkinter import *
 from tkinter import ttk
 import datetime
-import shared_data
+from database.db_manager import (
+    get_hospitals,
+    create_request,
+    get_requests,
+    allocate_unit_to_request,
+    get_blood_units,
+    log_action,
+)
+from core.cpp_bridge import find_best_compatible_unit
+
 
 #colors
 BG_DARK = "#14070B"
@@ -23,7 +32,11 @@ UNIT_ID, UNIT_GROUP, UNIT_EXPIRY, UNIT_STATUS = 0, 1, 4, 5
 
 ###
 class Requests_screen:
-    def __init__(self, parent_frame):
+    def __init__(self, parent_frame, user_id=1, username="admin", role="Admin"):
+        self.user_id = user_id
+        self.username = username
+        self.role = role
+
         self.frame = Frame(parent_frame, bg=BG_DARK)
         self.frame.pack(fill=BOTH, expand=True)
 
@@ -288,42 +301,51 @@ class Requests_screen:
             self.empty_lbl.place(relx=0.5, rely=0.4, anchor=CENTER)
             return
 
-        compatible_groups = self.compatibility.get(requested_group, [])
-        today = datetime.date.today()
-        today_str = str(today)
-
-        matches = []
-        for index, unit in enumerate(shared_data.inventory_list):
-            if (unit[UNIT_GROUP] in compatible_groups
-                    and unit[UNIT_STATUS] == "Available"
-                    and unit[UNIT_EXPIRY] >= today_str):
-                matches.append((index, unit))
-
-        matches.sort(key=lambda pair: pair[1][UNIT_EXPIRY])
-        allocated = matches[:self.quantity]
-
-        if not allocated:
+        first_unit = find_best_compatible_unit(requested_group)
+        if not first_unit:
             self.lbl_status.config(text="No compatible units in stock.", fg=ERROR)
             self.empty_lbl.config(text="No compatible units are available right now.")
             self.empty_lbl.place(relx=0.5, rely=0.4, anchor=CENTER)
             return
 
+        hospitals = get_hospitals()
+        hospital_id = hospitals[0]["hospital_id"] if hospitals else 1
+        for h in hospitals:
+            if h["name"].lower() == hospital.lower():
+                hospital_id = h["hospital_id"]
+                break
+
+        request_id = create_request(hospital_id, hospital, requested_group, "Whole Blood", self.quantity, "Normal", self.user_id)
+
+        today = datetime.date.today()
+        allocated = []
+        best = first_unit
+
         self.empty_lbl.place_forget()
-        for index, unit in allocated:
+        while best and len(allocated) < self.quantity:
+            allocate_unit_to_request(request_id, best["unit_id"], self.user_id)
+            allocated.append(best)
+
             try:
-                expiry = datetime.datetime.strptime(unit[UNIT_EXPIRY], "%Y-%m-%d").date()
+                expiry = datetime.datetime.strptime(best["expiry_date"], "%Y-%m-%d").date()
                 days_left = (expiry - today).days
             except (ValueError, TypeError):
                 days_left = None
 
             tag = "near" if days_left is not None and days_left <= 7 else "ok"
             shown_days = "" if days_left is None else days_left
-            self.tree.insert("", END, values=(unit[UNIT_ID], unit[UNIT_GROUP],
-                                              unit[UNIT_EXPIRY], shown_days), tags=(tag,))
+            self.tree.insert(
+                "",
+                END,
+                values=(best["unit_id"], best["blood_type"], best["expiry_date"], shown_days),
+                tags=(tag,),
+            )
 
-            updated_unit = list(unit)
-            updated_unit[UNIT_STATUS] = "Issued"
-            shared_data.inventory_list[index] = tuple(updated_unit)
+            if len(allocated) < self.quantity:
+                best = find_best_compatible_unit(requested_group)
+
+        log_action(self.user_id, self.username, self.role, "Issue Blood",
+                   f"Issued {len(allocated)} {requested_group} unit(s) to {hospital}")
 
         if len(allocated) < self.quantity:
             self.lbl_status.config(

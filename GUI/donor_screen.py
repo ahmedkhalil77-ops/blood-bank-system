@@ -7,14 +7,19 @@ from database.db_manager import (
 	search_donors,
 	update_donor as db_update_donor,
 	delete_donor as db_delete_donor,
+	log_action,
 )
 
 
 class Donor_screen:
-	def __init__(self, parent_frame):
+	def __init__(self, parent_frame, user_id=1, username="admin", role="Admin"):
+		self.user_id = user_id
+		self.username = username
+		self.role = role
+
 		self.frame = Frame(parent_frame, bg="#1A0004")
 		self.frame.pack(fill=BOTH, expand=True)
-		
+
 		self.setup_ui()
 		self.update_table(search_donors())
 
@@ -204,7 +209,8 @@ class Donor_screen:
 			return
 
 		temp_nid = datetime.now().strftime("%Y%m%d%H%M%S")
-		db_add_donor(name, temp_nid, "Unknown", "2000-01-01", 60.0, blood, phone, city, 1)
+		db_add_donor(name, temp_nid, "Unknown", "2000-01-01", 60.0, blood, phone, city, self.user_id)
+		log_action(self.user_id, self.username, self.role, "Add Donor", f"Added donor {name} ({blood})")
 
 		self.update_table(search_donors())
 		self.clear_form()

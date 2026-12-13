@@ -123,6 +123,34 @@ def create_tables():
             FOREIGN KEY (issued_by) REFERENCES users(user_id)
         )
         """)
+    # سجل النشاط (History / Audit Logs)
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS audit_logs (
+            log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            username TEXT NOT NULL,
+            role TEXT NOT NULL,
+            action TEXT NOT NULL,
+            details TEXT,
+            created_at TEXT NOT NULL
+        )
+        """)
+
+        # منع حذف أو تعديل سجل النشاط حتى من داخل SQLite
+        conn.execute("""
+        CREATE TRIGGER IF NOT EXISTS prevent_audit_delete
+        BEFORE DELETE ON audit_logs
+        BEGIN
+            SELECT RAISE(ABORT, 'Audit logs cannot be deleted');
+        END;
+        """)
+        conn.execute("""
+        CREATE TRIGGER IF NOT EXISTS prevent_audit_update
+        BEFORE UPDATE ON audit_logs
+        BEGIN
+            SELECT RAISE(ABORT, 'Audit logs cannot be modified');
+        END;
+        """)
 
 
         ###########################################################################
@@ -372,6 +400,27 @@ def report_expiring_soon(days=7):
               AND date(expiry_date) <= date('now', '+' || ? || ' days')
             ORDER BY expiry_date ASC
         """, (days,)).fetchall()]
+
+# ==================== 6. Audit Logs (History) ====================
+def log_action(user_id, username, role, action, details=""):
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with get_connection() as conn:
+        conn.execute("""
+            INSERT INTO audit_logs (user_id, username, role, action, details, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (user_id, username, role, action, details, now))
+
+
+def get_audit_logs(keyword=""):
+    query = "SELECT * FROM audit_logs"
+    params = []
+    if keyword:
+        query += " WHERE username LIKE ? OR action LIKE ? OR details LIKE ?"
+        like = f"%{keyword}%"
+        params = [like, like, like]
+    query += " ORDER BY log_id DESC"
+    with get_connection() as conn:
+        return [dict(r) for r in conn.execute(query, params).fetchall()]
 
 
 if __name__ == "__main__":

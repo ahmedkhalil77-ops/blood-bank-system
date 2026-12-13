@@ -7,6 +7,7 @@ from database.db_manager import (
     search_donors,
     get_blood_units,
     get_requests,
+    log_action,
 )
 
 #colors
@@ -28,12 +29,13 @@ UNIT_ID, UNIT_GROUP, UNIT_EXPIRY, UNIT_STATUS = 0, 1, 4, 5
 
 
 class Reports_screen:
-    def __init__(self, parent_frame):
-        self.frame = Frame(parent_frame, bg=BG_DARK)
-        self.frame.pack(fill=BOTH, expand=True)
+    def __init__(self, parent_frame, user_id=1, username="admin", role="Admin"):
+      self.user_id = user_id
+      self.username = username
+      self.role = role
 
-        self.setup_ui()
-        self.generate_reports()
+      self.setup_ui()
+      self.generate_reports()
 
     def _style(self):
         style = ttk.Style()
