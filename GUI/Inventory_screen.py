@@ -162,10 +162,10 @@ class Inventory_screen:
 		holder = Frame(border, bg=SURFACE)
 		holder.pack(fill=BOTH, expand=True, padx=1, pady=1)
 
-		columns = ("Unit ID", "Blood Group", "Donor ID", "Donation Date", "Expiry Date", "Status")
+		columns = ("Unit ID", "Blood Group", "Component", "Donation Date", "Expiry Date", "Status")
 		self.tree = ttk.Treeview(holder, columns=columns, show="headings", selectmode="browse")
 
-		widths = {"Unit ID": 90, "Blood Group": 110, "Donor ID": 100,
+		widths = {"Unit ID": 90, "Blood Group": 110, "Component": 120,
 				  "Donation Date": 150, "Expiry Date": 150, "Status": 120}
 		for col in columns:
 			self.tree.heading(col, text=col)

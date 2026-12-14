@@ -136,6 +136,30 @@ class Donor_screen:
 							   command=self.clear_form)
 		self.btn_clear.place(x=630, y=90, width=100, height=35)
 
+		self.btn_edit = Button(self.form_frame,
+							   text="Edit Donor",
+							   bg="#4A1D2A",
+							   fg="white",
+							   font=("Segoe UI", 10, BOLD),
+							   relief=FLAT,
+							   activebackground="#612536",
+							   activeforeground="white",
+							   cursor="hand2",
+							   command=self.edit_donor)
+		self.btn_edit.place(x=390, y=90, width=105, height=35)
+
+		self.btn_delete = Button(self.form_frame,
+								 text="Delete Donor",
+								 bg="#7F1D1D",
+								 fg="white",
+								 font=("Segoe UI", 10, BOLD),
+								 relief=FLAT,
+								 activebackground="#991B1B",
+								 activeforeground="white",
+								 cursor="hand2",
+								 command=self.delete_donor)
+		self.btn_delete.place(x=510, y=90, width=105, height=35)
+
 
 		Label(self.frame, 
 			  text="Search:",
@@ -167,6 +191,11 @@ class Donor_screen:
 		self.combo_filter.place(x=430, y=258, width=100, height=30)
 		self.combo_filter.bind("<<ComboboxSelected>>", self.search_and_filter)
 
+		Label(self.frame,
+			  text="Tip: Double-click any donor to check 90-day eligibility",
+			  bg="#1A0004",
+			  fg="#F5C451",
+			  font=("Segoe UI", 9, "italic")).place(x=560, y=263)
 
 		style.configure("Treeview", 
 						background="#2A0C16", 
@@ -201,6 +230,7 @@ class Donor_screen:
 
 		self.tree.place(x=40, y=310, width=880, height=300)
 		self.tree.bind("<Double-1>", self.show_donor_eligibility)
+		self.tree.bind("<<TreeviewSelect>>", self.fill_form_from_selection)
 
 	def add_donor(self):
 		name = self.ent_name.get()
@@ -286,3 +316,57 @@ class Donor_screen:
 				f"{name}\nLast Donation: {donor['last_donation_date']} ({days_passed} days ago)\n"
 				f"Status: Eligible to Donate!"
 			)
+
+	def fill_form_from_selection(self, event=None):
+		selected = self.tree.selection()
+		if not selected:
+			return
+		values = self.tree.item(selected[0], "values")
+		self.clear_form()
+		self.ent_name.insert(0, values[1])
+		self.ent_phone.insert(0, values[2])
+		self.combo_blood.set(values[3])
+		self.ent_city.insert(0, values[4])
+
+	def edit_donor(self):
+		selected = self.tree.selection()
+		if not selected:
+			messagebox.showwarning("No Selection", "Please select a donor from the table first.")
+			return
+
+		values = self.tree.item(selected[0], "values")
+		donor_id = int(values[0])
+		name = values[1]
+		phone = self.ent_phone.get().strip()
+		city = self.ent_city.get().strip()
+
+		if not phone or not city:
+			messagebox.showwarning("Missing Info", "Phone and City cannot be empty.")
+			return
+
+		db_update_donor(donor_id, 60.0, phone, city)
+		log_action(self.user_id, self.username, self.role, "Edit Donor", f"Updated donor {name} (ID: {donor_id})")
+		self.update_table(search_donors())
+		self.clear_form()
+		messagebox.showinfo("Updated", f"Donor '{name}' updated successfully.")
+
+	def delete_donor(self):
+		selected = self.tree.selection()
+		if not selected:
+			messagebox.showwarning("No Selection", "Please select a donor from the table first.")
+			return
+
+		values = self.tree.item(selected[0], "values")
+		donor_id = int(values[0])
+		name = values[1]
+
+		if not messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete '{name}'?"):
+			return
+
+		try:
+			db_delete_donor(donor_id)
+			log_action(self.user_id, self.username, self.role, "Delete Donor", f"Deleted donor {name} (ID: {donor_id})")
+			self.update_table(search_donors())
+			self.clear_form()
+		except Exception:
+			messagebox.showerror("Cannot Delete", f"'{name}' has linked donation records and cannot be deleted.")	

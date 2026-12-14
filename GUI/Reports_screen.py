@@ -34,6 +34,9 @@ class Reports_screen:
       self.username = username
       self.role = role
 
+      self.frame = Frame(parent_frame, bg=BG_DARK)
+      self.frame.pack(fill=BOTH, expand=True)
+
       self.setup_ui()
       self.generate_reports()
 

@@ -194,8 +194,16 @@ class Requests_screen:
         form.columnconfigure(0, weight=1)
 
         self._caption(form, "Hospital name", 0)
-        hospital_border, self.ent_hospital = self._entry_box(form)
-        hospital_border.grid(row=1, column=0, sticky="nsew", padx=(0, 16))
+        hospitals = [h["name"] for h in get_hospitals()]
+        self.combo_hospital = ttk.Combobox(
+            form,
+            values=hospitals,
+            state="readonly",
+            font=(FONT, 11),
+        )
+        self.combo_hospital.grid(row=1, column=0, sticky="nsew", padx=(0, 16))
+        if hospitals:
+            self.combo_hospital.current(0)
 
         self._caption(form, "Blood group needed", 1)
         self.combo_group = ttk.Combobox(form, 
@@ -292,7 +300,7 @@ class Requests_screen:
         for row in self.tree.get_children():
             self.tree.delete(row)
 
-        hospital = self.ent_hospital.get().strip()
+        hospital = self.combo_hospital.get().strip()
         requested_group = self.combo_group.get()
 
         if hospital == "" or requested_group == "":

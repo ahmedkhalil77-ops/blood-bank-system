@@ -1,29 +1,38 @@
+import datetime
 import subprocess
 import sys, os
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(BASE_DIR)
 from database.db_manager import get_blood_units
 
 
 def find_best_compatible_unit(requested_blood_type: str):
-    units = get_blood_units(blood_type="All", status="Available")
+    today_str = datetime.date.today().isoformat()
+    units = [
+        u for u in get_blood_units(blood_type="All", status="Available")
+        if u["expiry_date"] >= today_str
+    ]
     if not units:
         return None
 
-# Prepare the input text to send to the C++ engine
+    # Prepare the input text to send to the C++ engine
     lines = [f"{requested_blood_type} {len(units)}"]
     for u in units:
         lines.append(f"{u['unit_id']} {u['blood_type']} {u['expiry_date']}")
     input_data = "\n".join(lines) + "\n"
 
-# Run the .exe file and pass the data via stdin
+    # Run the .exe file using an absolute path and pass the data via stdin
+    exe_path = os.path.join(BASE_DIR, "cpp_engine", "ds_engine.exe")
     result = subprocess.run(
-        ["cpp_engine/ds_engine.exe"],
+        [exe_path],
         input=input_data,
         text=True,
         capture_output=True,
         check=True
     )
 
+    
     output = result.stdout.strip()
     if output == "NONE" or not output:
         return None

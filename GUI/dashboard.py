@@ -119,7 +119,7 @@ class Dashboard_screen:
         self._select("Reports")
         self.clear_content()
         from GUI.Reports_screen import Reports_screen
-        Reports_screen(self.content_area)
+        Reports_screen(self.content_area, self.user_id, self.username, self.role)
 
     def show_history(self):
       if self.role != "Admin":
@@ -130,11 +130,11 @@ class Dashboard_screen:
       History_screen(self.content_area)
 
     def logout(self):
+        from database.db_manager import log_action
+        log_action(self.user_id, self.username, self.role, "Logout", "User signed out")
         self.main_frame.destroy()
         from GUI.login import login_screen
         login_screen(self.window).setup_ui()
-        from database.db_manager import log_action
-        log_action(self.user_id, self.username, self.role, "Logout", "User signed out")
 
     def _build_home(self):
         wrap = Frame(self.content_area, bg=BG_DARK)

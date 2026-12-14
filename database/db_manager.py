@@ -174,7 +174,7 @@ def seed_data():
         """, users_data)
  # 2. Hospitals
         hospitals_data = [
-            ("Benha University Hospital", "Mansoura", "0502200111", "Dr.Ahmed Elsaey"),
+            ("Benha University Hospital", "Benha", "0502200111", "Dr.Ahmed Elsaey"),
             ("Cairo General Hospital", "Cairo", "0223456789", "Dr.Mohamed Khafaga"),
             ("Alexandria Medical Center", "Alexandria", "034567890", "Dr. Randa Sameh"),
         ]
@@ -186,13 +186,13 @@ def seed_data():
 # 3. Donors (covering all 8 blood types with weight)
         donors_data = [
             ("Mostafa Wael", "29901011200111", "Male", "1999-01-01", 75.5, "O+", "01011112222", "Mansoura", "2026-11-10", 1),
-            ("Mohamed Shehab", "30105151200222", "Female", "2001-05-15", 62.0, "A+", "01022223333", "Talkha", "2026-11-12", 2),
+            ("Mohamed Shehab", "30105151200222", "Male", "2001-05-15", 62.0, "A+", "01022223333", "Talkha", "2026-11-12", 2),
             ("Elsaied Mahmoud", "29803201200333", "Male", "1998-03-20", 82.0, "B+", "01133334444", "Cairo", "2026-11-15", 2),
-            ("Abdelnaser Khalil", "30207101200444", "male", "2002-07-10", 58.5, "O-", "01244445555", "Mansoura", "2026-10-18", 1),
+            ("Abdelnaser Khalil", "30207101200444", "Male", "2002-07-10", 58.5, "O-", "01244445555", "Mansoura", "2026-10-18", 1),
             ("Ziad Houssam", "29511051200555", "Male", "1995-11-05", 79.0, "AB+", "01555556666", "Alexandria", "2026-11-18", 2),
             ("Samira Mousa", "30009221200666", "Female", "2000-09-22", 64.0, "A-", "01066667777", "Mansoura", "2026-10-01", 1),
             ("Khalid Noser", "29704121200777", "Male", "1997-04-12", 71.0, "B-", "01177778888", "Cairo", "2026-11-19", 2),
-            ("Mortada Mansour", "30302181200888", "male", "2003-02-18", 55.0, "AB-", "01288889999", "Talkha", "2026-11-20", 1),
+            ("Mortada Mansour", "30302181200888", "Male", "2003-02-18", 55.0, "AB-", "01288889999", "Talkha", "2026-11-20", 1),
         ]
         conn.executemany("""
             INSERT INTO donors (full_name, national_id, gender, birth_date, weight_kg, blood_type, phone, city, last_donation_date, registered_by)
@@ -301,8 +301,8 @@ def delete_donor(donor_id):
 def check_donor_eligibility(name, phone):
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT full_name, last_donation_date FROM donors WHERE phone = ? OR LOWER(full_name) = LOWER(?)",
-            (phone.strip(), name.strip())
+            "SELECT full_name, last_donation_date FROM donors WHERE phone = ?",
+            (phone.strip(),)
         ).fetchone()
         return dict(row) if row else None
 
@@ -384,7 +384,11 @@ def allocate_unit_to_request(request_id, unit_id, issued_by):
             (request_id, unit_id, today, issued_by)
         )
         conn.execute("UPDATE blood_units SET status = 'Issued' WHERE unit_id = ?", (unit_id,))
-        conn.execute("UPDATE blood_requests SET status = 'Fulfilled' WHERE request_id = ?", (request_id,))
+
+        req = conn.execute("SELECT units_needed FROM blood_requests WHERE request_id = ?", (request_id,)).fetchone()
+        allocated = conn.execute("SELECT COUNT(*) FROM request_allocations WHERE request_id = ?", (request_id,)).fetchone()[0]
+        new_status = "Fulfilled" if req and allocated >= req["units_needed"] else "Partial"
+        conn.execute("UPDATE blood_requests SET status = ? WHERE request_id = ?", (new_status, request_id))
 
 
 # ==================== 5. Reports & Statistics ====================
