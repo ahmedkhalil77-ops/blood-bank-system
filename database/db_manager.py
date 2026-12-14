@@ -298,6 +298,14 @@ def delete_donor(donor_id):
     with get_connection() as conn:
         conn.execute("DELETE FROM donors WHERE donor_id = ?", (donor_id,))
 
+def check_donor_eligibility(name, phone):
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT full_name, last_donation_date FROM donors WHERE phone = ? OR LOWER(full_name) = LOWER(?)",
+            (phone.strip(), name.strip())
+        ).fetchone()
+        return dict(row) if row else None
+
 
 # ==================== 3. Donations & Blood Units ====================
 def record_donation_and_unit(donor_id, volume_ml, hemoglobin, screening_result, blood_type, component, collected_date, expiry_date, staff_id):

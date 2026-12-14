@@ -1,6 +1,5 @@
 from tkinter import *
 from tkinter import ttk
-from database.db_manager import verify_login
 from database.db_manager import verify_login, log_action
 
 #colors
@@ -146,15 +145,11 @@ class login_screen:
 
 		user = verify_login(username, password)
 		if user and user["role"] == role:
+			log_action(user["user_id"], user["username"], user["role"], "Login", "User signed in")
 			self.error_lbl.config(text="Signed in. Opening dashboard…", fg=SUCCESS)
-			self.window.after(500, lambda: self.open_dashboard(user["username"], user["role"]))
+			self.window.after(500, lambda: self.open_dashboard(user["username"], user["role"], user["user_id"]))
 		else:
 			self.error_lbl.config(text="Username, password or role is incorrect.", fg=ERROR)
-
-		if user and user["role"] == role:
-			log_action(user["user_id"], user["username"], user["role"], "Login", "User signed in")
-		self.error_lbl.config(text="Signed in. Opening dashboard…", fg=SUCCESS)
-		self.window.after(500, lambda: self.open_dashboard(user["username"], user["role"], user["user_id"]))
    
 	def open_dashboard(self, username, role, user_id=1):
 		for widget in self.window.winfo_children():
@@ -183,7 +178,6 @@ class login_screen:
 		brand.place(x=0, y=0)
 		self._draw_brand_panel(brand, LEFT_W, H)
 
-
 		form = Frame(self.window, bg=BG_DARK)
 		form.place(x=LEFT_W, y=0, width=W - LEFT_W, height=H)
 
@@ -210,29 +204,15 @@ class login_screen:
 			  fg=MUTED,
 			  bg=BG_DARK,
 			  anchor="w").pack(fill=X, pady=(0, 6))
-		
 
 		self.ent_user = Field(col, "Enter your username")
 		self.ent_user.pack(fill=X)
 
-
-		Label(col, 
-			  text="Password", 
-			  font=(FONT, 10, "bold"), 
+		Label(col,
+			  text="Sign in as",
+			  font=(FONT, 10, "bold"),
 			  fg=MUTED,
-			  bg=BG_DARK, 
-			  anchor="w").pack(fill=X, pady=(18, 6))
-
-
-		self.ent_pass = Field(col, "Enter your password", secret=True)
-		self.ent_pass.pack(fill=X)
-
-
-		Label(col, 
-			  text="Sign in as", 
-			  font=(FONT, 10, "bold"), 
-			  fg=MUTED,
-			  bg=BG_DARK, 
+			  bg=BG_DARK,
 			  anchor="w").pack(fill=X, pady=(18, 6))
 
 		seg = Frame(col, bg=BORDER)
@@ -244,25 +224,30 @@ class login_screen:
 		self.role_buttons = {}
 		for i, name in enumerate(("Staff", "Admin")):
 			lbl = Label(seg_inner,
-						text=name, 
+						text=name,
 						font=(FONT, 11, "bold"),
 						cursor="hand2",
 						pady=9)
 
 			lbl.grid(row=0,
-					 column=i, 
+					 column=i,
 					 sticky="ew",
-					 padx=(0, 1)
-				  if i == 0 else 0)
+					 padx=(0, 1) if i == 0 else 0)
 
-			lbl.bind("<Button-1>", 
-					 lambda _e, 
-					 n=name: 
-					 self._set_role(n))
-
+			lbl.bind("<Button-1>", lambda _e, n=name: self._set_role(n))
 			self.role_buttons[name] = lbl
 
 		self._refresh_roles()
+
+		Label(col,
+			  text="Password",
+			  font=(FONT, 10, "bold"),
+			  fg=MUTED,
+			  bg=BG_DARK,
+			  anchor="w").pack(fill=X, pady=(18, 6))
+
+		self.ent_pass = Field(col, "Enter your password", secret=True)
+		self.ent_pass.pack(fill=X)
 		 
 
 		self.login_btn = Button(col, 

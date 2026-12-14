@@ -1,6 +1,7 @@
 from tkinter import *
 from tkinter.font import BOLD
 from tkinter import ttk
+from tkinter import messagebox
 from datetime import datetime
 from database.db_manager import (
 	add_donor as db_add_donor,
@@ -8,6 +9,7 @@ from database.db_manager import (
 	update_donor as db_update_donor,
 	delete_donor as db_delete_donor,
 	log_action,
+	check_donor_eligibility,
 )
 
 
@@ -198,6 +200,7 @@ class Donor_screen:
 		self.tree.column("City", width=200, anchor=CENTER)
 
 		self.tree.place(x=40, y=310, width=880, height=300)
+		self.tree.bind("<Double-1>", self.show_donor_eligibility)
 
 	def add_donor(self):
 		name = self.ent_name.get()
@@ -207,7 +210,19 @@ class Donor_screen:
 
 		if name == "" or phone == "" or blood == "":
 			return
-
+		existing = check_donor_eligibility(name, phone)
+		if existing and existing["last_donation_date"]:
+			last_date = datetime.strptime(existing["last_donation_date"], "%Y-%m-%d").date()
+			days_passed = (datetime.now().date() - last_date).days
+			if days_passed < 90:
+				remaining = 90 - days_passed
+				messagebox.showwarning(
+					"Donor Not Eligible",
+					f"{existing['full_name']} donated {days_passed} days ago ({existing['last_donation_date']}).\n"
+					f"Must wait {remaining} more day(s) to complete 90 days."
+				)
+				return
+			
 		temp_nid = datetime.now().strftime("%Y%m%d%H%M%S")
 		db_add_donor(name, temp_nid, "Unknown", "2000-01-01", 60.0, blood, phone, city, self.user_id)
 		log_action(self.user_id, self.username, self.role, "Add Donor", f"Added donor {name} ({blood})")
@@ -244,3 +259,30 @@ class Donor_screen:
 
 		filtered_results = search_donors(search_text, selected_group)
 		self.update_table(filtered_results)
+		
+	def show_donor_eligibility(self, event=None):
+		selected = self.tree.selection()
+		if not selected:
+			return
+		values = self.tree.item(selected[0], "values")
+		name, phone = values[1], values[2]
+		donor = check_donor_eligibility(name, phone)
+
+		if not donor or not donor["last_donation_date"]:
+			messagebox.showinfo("Eligibility Status", f"{name}\nStatus: Eligible (No prior donation recorded).")
+			return
+
+		last_date = datetime.strptime(donor["last_donation_date"], "%Y-%m-%d").date()
+		days_passed = (datetime.now().date() - last_date).days
+		if days_passed < 90:
+			messagebox.showwarning(
+				"Eligibility Status",
+				f"{name}\nLast Donation: {donor['last_donation_date']} ({days_passed} days ago)\n"
+				f"Status: Not Eligible (Wait {90 - days_passed} more days)"
+			)
+		else:
+			messagebox.showinfo(
+				"Eligibility Status",
+				f"{name}\nLast Donation: {donor['last_donation_date']} ({days_passed} days ago)\n"
+				f"Status: Eligible to Donate!"
+			)

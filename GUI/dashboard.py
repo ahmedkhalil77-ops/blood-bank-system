@@ -101,7 +101,6 @@ class Dashboard_screen:
         self._select("Donors")
         self.clear_content()
         from GUI.donor_screen import Donor_screen
-        Donor_screen(self.content_area)
         Donor_screen(self.content_area, self.user_id, self.username, self.role)
 
     def show_inventory(self):
@@ -114,7 +113,6 @@ class Dashboard_screen:
         self._select("Requests")
         self.clear_content()
         from GUI.Requests_screen import Requests_screen
-        Requests_screen(self.content_area)
         Requests_screen(self.content_area, self.user_id, self.username, self.role)
 
     def show_reports(self):
