@@ -1,8 +1,11 @@
+import os
+import secrets
 import sqlite3
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta
 
-DB_PATH = "database/bb.db"
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bb.db")
+PBKDF2_ITERATIONS = 200_000
 
 
 def get_connection():
@@ -13,8 +16,27 @@ def get_connection():
 
 
 def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode()).hexdigest()
+    """Return "salt$hash" using PBKDF2-HMAC-SHA256 with a random salt."""
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), PBKDF2_ITERATIONS)
+    return f"{salt}${digest.hex()}"
 
+
+def check_password(password: str, stored: str) -> bool:
+    """Compare a plain password with a stored "salt$hash" value."""
+    if "$" not in stored:
+        return False
+    salt, expected = stored.split("$", 1)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), PBKDF2_ITERATIONS)
+    return secrets.compare_digest(digest.hex(), expected)
+
+
+def days_ago(n: int) -> str:
+    return (datetime.now() - timedelta(days=n)).strftime("%Y-%m-%d")
+
+
+def days_ahead(n: int) -> str:
+    return (datetime.now() + timedelta(days=n)).strftime("%Y-%m-%d")
 
 def create_tables():
     with get_connection() as conn:
@@ -260,11 +282,13 @@ def seed_data():
 def verify_login(username: str, password: str):
     with get_connection() as conn:
         user = conn.execute(
-            "SELECT user_id, username, full_name, role FROM users WHERE username = ? AND password_hash = ? AND is_active = 1",
-            (username, hash_password(password))
+            "SELECT user_id, username, full_name, role, password_hash "
+            "FROM users WHERE username = ? AND is_active = 1",
+            (username,)
         ).fetchone()
-        return dict(user) if user else None
-
+    if user and check_password(password, user["password_hash"]):
+        return {key: user[key] for key in ("user_id", "username", "full_name", "role")}
+    return None
 
 # ==================== 2. Donors (CRUD) ====================
 def add_donor(full_name, national_id, gender, birth_date, weight_kg, blood_type, phone, city, registered_by):
@@ -286,11 +310,11 @@ def search_donors(keyword="", blood_type="All"):
         return [dict(r) for r in conn.execute(query, params).fetchall()]
 
 
-def update_donor(donor_id, weight_kg, phone, city):
+def update_donor(donor_id, phone, city):
     with get_connection() as conn:
         conn.execute(
-            "UPDATE donors SET weight_kg = ?, phone = ?, city = ? WHERE donor_id = ?",
-            (weight_kg, phone, city, donor_id)
+            "UPDATE donors SET phone = ?, city = ? WHERE donor_id = ?",
+            (phone, city, donor_id)
         )
 
 
@@ -439,8 +463,4 @@ if __name__ == "__main__":
     create_tables()
     seed_data()
     print("Database & Seed Data Ready!")
-
-
-
- #& "C:\Program Files\CodeBlocks\MinGW\bin\g++.exe" cpp_engine/ds_engine.cpp -o cpp_engine/ds_engine.exe
- #python -m core.cpp_bridge       
+     

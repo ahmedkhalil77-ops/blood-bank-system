@@ -28,6 +28,7 @@ Table donors {
   national_id text [not null, unique]
   gender text [not null]
   birth_date text [not null]
+  weight_kg real [not null]
   blood_type text [not null]
   phone text
   city text
@@ -75,7 +76,18 @@ Table request_allocations {
   issued_date text [not null]
   issued_by integer [not null]
 }
+Table audit_logs {
+  log_id integer [pk, increment]
+  user_id integer
+  username text [not null]
+  role text [not null]
+  action text [not null]
+  details text
+  created_at text [not null]
+}
 
+
+Ref: audit_logs.user_id > users.user_id
 Ref: donors.registered_by > users.user_id
 Ref: donations.donor_id > donors.donor_id
 Ref: donations.recorded_by > users.user_id
