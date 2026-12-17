@@ -1,15 +1,7 @@
 from tkinter import *
 from tkinter import ttk
 import datetime
-from database.db_manager import (
-    report_stock_by_blood_type,
-    report_expiring_soon,
-    search_donors,
-    get_blood_units,
-    get_requests,
-    log_action,
-)
-
+from database.db_manager import get_blood_units
 #colors
 
 BG_DARK = "#14070B"

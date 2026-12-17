@@ -344,7 +344,7 @@ class Donor_screen:
 			messagebox.showwarning("Missing Info", "Phone and City cannot be empty.")
 			return
 
-		db_update_donor(donor_id, 60.0, phone, city)
+		db_update_donor(donor_id, phone, city)
 		log_action(self.user_id, self.username, self.role, "Edit Donor", f"Updated donor {name} (ID: {donor_id})")
 		self.update_table(search_donors())
 		self.clear_form()

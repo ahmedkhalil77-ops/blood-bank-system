@@ -1,13 +1,10 @@
 from tkinter import *
 from tkinter import ttk
-from tkinter import messagebox
 import datetime
 from database.db_manager import (
     get_hospitals,
     create_request,
-    get_requests,
     allocate_unit_to_request,
-    get_blood_units,
     log_action,
 )
 from core.cpp_bridge import find_best_compatible_unit
@@ -310,7 +307,12 @@ class Requests_screen:
             self.empty_lbl.place(relx=0.5, rely=0.4, anchor=CENTER)
             return
 
-        first_unit = find_best_compatible_unit(requested_group)
+        try:
+            first_unit = find_best_compatible_unit(requested_group)
+        except RuntimeError as error:
+            self.lbl_status.config(text=str(error), fg=ERROR)
+            return
+        
         if not first_unit:
             self.lbl_status.config(text="No compatible units in stock.", fg=ERROR)
             self.empty_lbl.config(text="No compatible units are available right now.")

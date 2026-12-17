@@ -22,15 +22,7 @@ def find_best_compatible_unit(requested_blood_type: str, component: str = "Whole
         lines.append(f"{u['unit_id']} {u['blood_type']} {u['expiry_date']}")
     input_data = "\n".join(lines) + "\n"
 
-    # Run the .exe file using an absolute path and pass the data via stdin
-    exe_path = os.path.join(BASE_DIR, "cpp_engine", "ds_engine.exe")
-    result = subprocess.run(
-        [exe_path],
-        input=input_data,
-        text=True,
-        capture_output=True,
-        check=True
-    )    # Run the .exe file using an absolute path and pass the data via stdin
+      # Run the .exe file using an absolute path and pass the data via stdin
     exe_path = os.path.join(BASE_DIR, "cpp_engine", "ds_engine.exe")
     try:
         result = subprocess.run(
