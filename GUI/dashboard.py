@@ -1,23 +1,21 @@
 from tkinter import *
 
-#colors
+#colors and fonts
 SIDEBAR = "#1B0A12"
 BG_DARK = "#14070B"
 SURFACE = "#22101A"
 HOVER = "#2A1520"
 BORDER = "#3A1B28"
 ACCENT = "#E11D48"
-ACCENT_HOVER = "#F43F5E"
 TEXT = "#F7ECEE"
 MUTED = "#9C8389"
 FONT = "Segoe UI"
 
-
 class NavItem(Frame):
     def __init__(self, master, text, command):
         super().__init__(master,
-                        bg=SIDEBAR,
-                       cursor="hand2")
+                         bg=SIDEBAR,
+                         cursor="hand2")
         self.command = command
         self.active = False
 
@@ -50,8 +48,8 @@ class NavItem(Frame):
             bg, bar, fg = SIDEBAR, SIDEBAR, MUTED
         self.config(bg=bg)
         self.bar.config(bg=bar)
-        self.label.config(bg=bg, 
-                          fg=fg, 
+        self.label.config(bg=bg,
+                          fg=fg,
                           font=(FONT, 12, "bold") if self.active else (FONT, 12))
 
     def set_active(self, value):
@@ -100,40 +98,41 @@ class Dashboard_screen:
     def show_donors(self):
         self._select("Donors")
         self.clear_content()
-        from GUI.donor_screen import Donor_screen
+        from gui.donor_screen import Donor_screen
         Donor_screen(self.content_area, self.user_id, self.username, self.role)
 
     def show_inventory(self):
         self._select("Inventory")
         self.clear_content()
-        from GUI.Inventory_screen import Inventory_screen
+        from gui.inventory_screen import Inventory_screen
         Inventory_screen(self.content_area)
 
     def show_requests(self):
         self._select("Requests")
         self.clear_content()
-        from GUI.Requests_screen import Requests_screen
+        from gui.requests_screen import Requests_screen
         Requests_screen(self.content_area, self.user_id, self.username, self.role)
 
     def show_reports(self):
         self._select("Reports")
         self.clear_content()
-        from GUI.Reports_screen import Reports_screen
+        from gui.reports_screen import Reports_screen
         Reports_screen(self.content_area, self.user_id, self.username, self.role)
 
     def show_history(self):
-      if self.role != "Admin":
-          return
-      self._select("History")
-      self.clear_content()
-      from GUI.History_screen import History_screen
-      History_screen(self.content_area)
+        if self.role != "Admin":
+            return
+        self._select("History")
+        self.clear_content()
+        from gui.history_screen import History_screen
+        History_screen(self.content_area)
 
     def logout(self):
-        from database.db_manager import log_action
+        from backend.audit_service import log_action
         log_action(self.user_id, self.username, self.role, "Logout", "User signed out")
         self.main_frame.destroy()
-        from GUI.login import login_screen
+        self.window.minsize(1, 1)  # the login window is smaller than the dashboard's minimum size
+        from gui.login import login_screen
         login_screen(self.window).setup_ui()
 
     def _build_home(self):
@@ -146,7 +145,7 @@ class Dashboard_screen:
         Label(greeting,
               text=f"Welcome back, {self.username.capitalize()}",
               font=(FONT, 22, "bold"),
-              fg=TEXT, 
+              fg=TEXT,
               bg=BG_DARK).pack(side=LEFT)
 
         Label(greeting,
@@ -159,11 +158,11 @@ class Dashboard_screen:
 
 
 
-        Label(wrap, 
+        Label(wrap,
               text="Jump straight into the work you need to do.",
               font=(FONT, 11),
-              fg=MUTED, 
-              bg=BG_DARK, 
+              fg=MUTED,
+              bg=BG_DARK,
               anchor="w").pack(fill=X, pady=(6, 26))
 
         grid = Frame(wrap, bg=BG_DARK)
@@ -201,15 +200,15 @@ class Dashboard_screen:
         name.pack(fill=X, padx=24, pady=(26, 6))
 
 
-        desc = Label(body, 
-                     text=description, 
-                     font=(FONT, 11), 
-                     fg=MUTED, 
+        desc = Label(body,
+                     text=description,
+                     font=(FONT, 11),
+                     fg=MUTED,
                      bg=SURFACE,
                      anchor="w",
-                    justify=LEFT, 
-                    wraplength=260, 
-                    cursor="hand2")
+                     justify=LEFT,
+                     wraplength=260,
+                     cursor="hand2")
         desc.pack(fill=X, padx=24)
 
         def enter(_e):
@@ -232,10 +231,10 @@ class Dashboard_screen:
         brand = Frame(self.sidebar, bg=SIDEBAR)
         brand.pack(fill=X, padx=22, pady=(30, 28))
 
-        logo = Canvas(brand, 
-                      width=34, 
-                      height=40, 
-                      bg=SIDEBAR, 
+        logo = Canvas(brand,
+                      width=34,
+                      height=40,
+                      bg=SIDEBAR,
                       highlightthickness=0)
         logo.pack(side=LEFT)
 
@@ -245,9 +244,9 @@ class Dashboard_screen:
         logo.create_rectangle(9, 23, 25, 27, fill="white", outline="white")
 
 
-        Label(brand, 
-              text="Blood Sync", 
-              font=(FONT, 16, "bold"), 
+        Label(brand,
+              text="Blood Sync",
+              font=(FONT, 16, "bold"),
               fg=TEXT,
               bg=SIDEBAR).pack(side=LEFT, padx=(10, 0))
 
@@ -270,7 +269,7 @@ class Dashboard_screen:
                                  font=(FONT, 11, "bold"),
                                  bg=SURFACE,
                                  fg=TEXT,
-                                 relief=FLAT, 
+                                 relief=FLAT,
                                  bd=0,
                                  activebackground=ACCENT,
                                  activeforeground="white",
@@ -287,9 +286,9 @@ class Dashboard_screen:
         avatar = Canvas(user, width=40, height=40, bg=SIDEBAR, highlightthickness=0)
         avatar.pack(side=LEFT)
         avatar.create_oval(1, 1, 39, 39, fill=ACCENT, outline=ACCENT)
-        avatar.create_text(20, 20, 
+        avatar.create_text(20, 20,
                            text=(self.username[:1] or "?").upper(),
-                           fill="white", 
+                           fill="white",
                            font=(FONT, 14, "bold"))
 
         who = Frame(user, bg=SIDEBAR)
@@ -299,7 +298,7 @@ class Dashboard_screen:
               font=(FONT, 11, "bold"),
               fg=TEXT,
               bg=SIDEBAR,
-             anchor="w").pack(fill=X)
+              anchor="w").pack(fill=X)
         Label(who,
               text=self.role,
               font=(FONT, 10),
@@ -329,22 +328,22 @@ class Dashboard_screen:
 
         header = Frame(right, bg=BG_DARK)
         header.pack(fill=X, padx=40, pady=(28, 18))
-        
-        
+
+
         self.title_lbl = Label(header,
                                text="",
-                               font=(FONT, 20, "bold"), 
+                               font=(FONT, 20, "bold"),
                                fg=TEXT,
                                bg=BG_DARK,
                                anchor="w")
         self.title_lbl.pack(fill=X)
 
-        self.subtitle_lbl = Label(header, 
-                                  text="", 
-                                  font=(FONT, 11), 
+        self.subtitle_lbl = Label(header,
+                                  text="",
+                                  font=(FONT, 11),
                                   fg=MUTED,
                                   bg=BG_DARK,
-                                 anchor="w")
+                                  anchor="w")
         self.subtitle_lbl.pack(fill=X, pady=(2, 0))
 
         Frame(right, bg=BORDER, height=1).pack(fill=X)

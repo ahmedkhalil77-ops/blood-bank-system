@@ -1,8 +1,9 @@
 from tkinter import *
 from tkinter import ttk
 import datetime
-from database.db_manager import get_blood_units
-#colors
+from backend.report_service import get_stock_summary, get_attention_units
+
+#colors and fonts
 
 BG_DARK = "#14070B"
 SIDEBAR = "#1B0A12"
@@ -22,52 +23,52 @@ UNIT_ID, UNIT_GROUP, UNIT_EXPIRY, UNIT_STATUS = 0, 1, 4, 5
 
 class Reports_screen:
     def __init__(self, parent_frame, user_id=1, username="admin", role="Admin"):
-      self.user_id = user_id
-      self.username = username
-      self.role = role
+        self.user_id = user_id
+        self.username = username
+        self.role = role
 
-      self.frame = Frame(parent_frame, bg=BG_DARK)
-      self.frame.pack(fill=BOTH, expand=True)
+        self.frame = Frame(parent_frame, bg=BG_DARK)
+        self.frame.pack(fill=BOTH, expand=True)
 
-      self.setup_ui()
-      self.generate_reports()
+        self.setup_ui()
+        self.generate_reports()
 
     def _style(self):
         style = ttk.Style()
         style.theme_use("clam")
 
-        style.configure("Treeview", 
-                        background=SURFACE, 
-                        foreground=TEXT, 
+        style.configure("Treeview",
+                        background=SURFACE,
+                        foreground=TEXT,
                         fieldbackground=SURFACE,
-                        rowheight=38, 
-                        font=(FONT, 11), 
-                        borderwidth=0, 
+                        rowheight=38,
+                        font=(FONT, 11),
+                        borderwidth=0,
                         relief=FLAT)
         style.map("Treeview",
                   background=[("selected", SELECT)],
                   foreground=[("selected", "white")])
 
-        style.configure("Treeview.Heading", 
-                        background=SIDEBAR, 
+        style.configure("Treeview.Heading",
+                        background=SIDEBAR,
                         foreground=MUTED,
-                        font=(FONT, 10, "bold"), 
-                        relief=FLAT, 
-                        borderwidth=0, 
+                        font=(FONT, 10, "bold"),
+                        relief=FLAT,
+                        borderwidth=0,
                         padding=(8, 10))
         style.map("Treeview.Heading", background=[("active", SIDEBAR)])
         style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
 
-        style.configure("Dark.Vertical.TScrollbar", 
-                        background=BORDER, 
+        style.configure("Dark.Vertical.TScrollbar",
+                        background=BORDER,
                         troughcolor=SURFACE,
-                        bordercolor=SURFACE, 
-                        lightcolor=BORDER, 
+                        bordercolor=SURFACE,
+                        lightcolor=BORDER,
                         darkcolor=BORDER,
-                        arrowcolor=MUTED, 
-                        gripcount=0, 
+                        arrowcolor=MUTED,
+                        gripcount=0,
                         relief=FLAT)
-        style.map("Dark.Vertical.TScrollbar", 
+        style.map("Dark.Vertical.TScrollbar",
                   background=[("active", SELECT)])
 
     def _stat_tile(self, parent, key, caption, column):
@@ -77,17 +78,17 @@ class Reports_screen:
         body = Frame(border, bg=SURFACE)
         body.pack(fill=BOTH, expand=True, padx=1, pady=1)
 
-        value = Label(body, 
-                      text="0", 
-                      font=(FONT, 26, "bold"), 
-                      fg=TEXT, 
-                      bg=SURFACE, 
+        value = Label(body,
+                      text="0",
+                      font=(FONT, 26, "bold"),
+                      fg=TEXT,
+                      bg=SURFACE,
                       anchor="w")
         value.pack(fill=X, padx=20, pady=(16, 0))
-        Label(body, 
-              text=caption, 
-              font=(FONT, 10), 
-              fg=MUTED, 
+        Label(body,
+              text=caption,
+              font=(FONT, 10),
+              fg=MUTED,
               bg=SURFACE,
               anchor="w").pack(fill=X, padx=20, pady=(0, 16))
         self.stat_values[key] = value
@@ -101,16 +102,16 @@ class Reports_screen:
 
         head = Frame(body, bg=SURFACE)
         head.pack(fill=X, padx=20, pady=(18, 14))
-        Label(head, 
-              text=title, 
-              font=(FONT, 13, "bold"), 
-              fg=TEXT, 
+        Label(head,
+              text=title,
+              font=(FONT, 13, "bold"),
+              fg=TEXT,
               bg=SURFACE,
               anchor="w").pack(fill=X)
-        Label(head, 
-              text=subtitle, 
-              font=(FONT, 10), 
-              fg=MUTED, 
+        Label(head,
+              text=subtitle,
+              font=(FONT, 10),
+              fg=MUTED,
               bg=SURFACE,
               anchor="w").pack(fill=X, pady=(2, 0))
 
@@ -122,8 +123,8 @@ class Reports_screen:
             tree.heading(col, text=col)
             tree.column(col, width=widths.get(col, 90), minwidth=60, anchor=CENTER, stretch=True)
 
-        scroll = ttk.Scrollbar(holder, 
-                               orient=VERTICAL, 
+        scroll = ttk.Scrollbar(holder,
+                               orient=VERTICAL,
                                command=tree.yview,
                                style="Dark.Vertical.TScrollbar")
         tree.configure(yscrollcommand=scroll.set)
@@ -167,11 +168,11 @@ class Reports_screen:
         self.tree2.tag_configure("near", background=NEAR_BG, foreground=NEAR_FG)
         self.tree2.tag_configure("expired", background=EXPIRED_BG, foreground=EXPIRED_FG)
 
-        self.empty_lbl = Label(self.holder2, 
+        self.empty_lbl = Label(self.holder2,
                                text="Nothing needs attention.\nAll available units are in date.",
-                               font=(FONT, 12), 
-                               fg=MUTED, 
-                               bg=SURFACE, 
+                               font=(FONT, 12),
+                               fg=MUTED,
+                               bg=SURFACE,
                                justify=CENTER)
 
     def generate_reports(self):
@@ -179,51 +180,20 @@ class Reports_screen:
             for row in tree.get_children():
                 tree.delete(row)
 
-        all_units = get_blood_units(status="All")
-        today = datetime.date.today()
-        blood_groups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
-        stock_summary = {g: {"Available": 0, "Issued": 0, "Expired": 0, "Total": 0}
-                         for g in blood_groups}
-
-        for unit in all_units:
-            group = unit["blood_type"]
-            status = unit["status"]
-            if group in stock_summary:
-                if status in stock_summary[group]:
-                    stock_summary[group][status] += 1
-                stock_summary[group]["Total"] += 1
-
-        totals = {"Available": 0, "Issued": 0, "Expired": 0, "Total": 0}
-        for group in blood_groups:
-            data = stock_summary[group]
-            for key in totals:
-                totals[key] += data[key]
+        stock_summary, totals = get_stock_summary()
+        for group, data in stock_summary.items():
             tag = "empty" if data["Available"] == 0 else "ok"
             self.tree1.insert("", END, values=(group, data["Available"], data["Issued"],
                                                data["Expired"], data["Total"]), tags=(tag,))
         self.tree1.insert("", END, values=("All", totals["Available"], totals["Issued"],
                                            totals["Expired"], totals["Total"]), tags=("total",))
 
-        attention = 0
-        for unit in all_units:
-            if unit["status"] != "Available":
-                continue
-            try:
-                expiry = datetime.datetime.strptime(unit["expiry_date"], "%Y-%m-%d").date()
-            except (ValueError, TypeError):
-                continue
-            days_left = (expiry - today).days
-
-            if days_left < 0:
-                label, tag = "Expired", "expired"
-            elif days_left <= 7:
-                label, tag = "Expiring soon", "near"
-            else:
-                continue
-
-            attention += 1
+        attention_units = get_attention_units()
+        for unit in attention_units:
+            tag = "expired" if unit["label"] == "Expired" else "near"
             self.tree2.insert("", END, values=(unit["unit_id"], unit["blood_type"],
-                                               unit["expiry_date"], label), tags=(tag,))
+                                               unit["expiry_date"], unit["label"]), tags=(tag,))
+        attention = len(attention_units)
 
         self.stat_values["total"].config(text=str(totals["Total"]))
         self.stat_values["available"].config(text=str(totals["Available"]), fg=SUCCESS)

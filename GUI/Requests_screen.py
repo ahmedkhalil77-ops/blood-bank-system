@@ -1,16 +1,10 @@
 from tkinter import *
 from tkinter import ttk
 import datetime
-from database.db_manager import (
-    get_hospitals,
-    create_request,
-    allocate_unit_to_request,
-    log_action,
-)
-from core.cpp_bridge import find_best_compatible_unit
+from backend.request_service import get_hospitals, issue_blood, get_compatible_donor_types
 
 
-#colors
+#colors and fonts
 BG_DARK = "#14070B"
 SIDEBAR = "#1B0A12"
 SURFACE = "#22101A"
@@ -28,7 +22,6 @@ FONT = "Segoe UI"
 
 UNIT_ID, UNIT_GROUP, UNIT_EXPIRY, UNIT_STATUS = 0, 1, 4, 5
 
-###
 class Requests_screen:
     def __init__(self, parent_frame, user_id=1, username="admin", role="Admin"):
         self.user_id = user_id
@@ -38,16 +31,6 @@ class Requests_screen:
         self.frame = Frame(parent_frame, bg=BG_DARK)
         self.frame.pack(fill=BOTH, expand=True)
 
-        self.compatibility = {
-            "A+": ["A+", "A-", "O+", "O-"],
-            "A-": ["A-", "O-"],
-            "B+": ["B+", "B-", "O+", "O-"],
-            "B-": ["B-", "O-"],
-            "AB+": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
-            "AB-": ["A-", "B-", "AB-", "O-"],
-            "O+": ["O+", "O-"],
-            "O-": ["O-"]
-        }
         self.blood_groups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
         self.quantity = 1
 
@@ -63,14 +46,14 @@ class Requests_screen:
         self.frame.option_add("*TCombobox*Listbox.selectForeground", "white")
         self.frame.option_add("*TCombobox*Listbox.font", (FONT, 11))
 
-        style.configure("TCombobox", 
-                        fieldbackground=FIELD, 
-                        background=FIELD, 
+        style.configure("TCombobox",
+                        fieldbackground=FIELD,
+                        background=FIELD,
                         foreground=TEXT,
-                        arrowcolor=MUTED, 
-                        bordercolor=BORDER, 
+                        arrowcolor=MUTED,
+                        bordercolor=BORDER,
                         lightcolor=BORDER,
-                        darkcolor=BORDER, 
+                        darkcolor=BORDER,
                         padding=8)
 
         style.map("TCombobox",
@@ -81,47 +64,47 @@ class Requests_screen:
                   bordercolor=[("focus", ACCENT)],
                   arrowcolor=[("active", TEXT)])
 
-        style.configure("Treeview", 
-                        background=SURFACE, 
-                        foreground=TEXT, 
+        style.configure("Treeview",
+                        background=SURFACE,
+                        foreground=TEXT,
                         fieldbackground=SURFACE,
-                        rowheight=40, 
-                        font=(FONT, 11), 
-                        borderwidth=0, 
+                        rowheight=40,
+                        font=(FONT, 11),
+                        borderwidth=0,
                         relief=FLAT)
 
         style.map("Treeview",
                   background=[("selected", SELECT)],
                   foreground=[("selected", "white")])
 
-        style.configure("Treeview.Heading", 
-                        background=SIDEBAR, 
+        style.configure("Treeview.Heading",
+                        background=SIDEBAR,
                         foreground=MUTED,
-                        font=(FONT, 10, "bold"), 
-                        relief=FLAT, 
-                        borderwidth=0, 
+                        font=(FONT, 10, "bold"),
+                        relief=FLAT,
+                        borderwidth=0,
                         padding=(8, 10))
 
         style.map("Treeview.Heading", background=[("active", SIDEBAR)])
         style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
 
-        style.configure("Dark.Vertical.TScrollbar", 
-                        background=BORDER, 
+        style.configure("Dark.Vertical.TScrollbar",
+                        background=BORDER,
                         troughcolor=SURFACE,
-                        bordercolor=SURFACE, 
-                        lightcolor=BORDER, 
+                        bordercolor=SURFACE,
+                        lightcolor=BORDER,
                         darkcolor=BORDER,
-                        arrowcolor=MUTED, 
-                        gripcount=0, 
+                        arrowcolor=MUTED,
+                        gripcount=0,
                         relief=FLAT)
-        style.map("Dark.Vertical.TScrollbar", 
+        style.map("Dark.Vertical.TScrollbar",
                   background=[("active", SELECT)])
 
     def _caption(self, parent, text, column):
-        Label(parent, 
-              text=text, 
-              font=(FONT, 10, "bold"), 
-              fg=MUTED, 
+        Label(parent,
+              text=text,
+              font=(FONT, 10, "bold"),
+              fg=MUTED,
               bg=SURFACE,
               anchor="w").grid(row=0, column=column, sticky="w", pady=(0, 6))
 
@@ -129,13 +112,13 @@ class Requests_screen:
         border = Frame(parent, bg=BORDER)
         inner = Frame(border, bg=FIELD)
         inner.pack(fill=BOTH, expand=True, padx=1, pady=1)
-        entry = Entry(inner, 
-                      font=(FONT, 11), 
-                      bg=FIELD, 
-                      fg=TEXT, 
-                      relief=FLAT, 
+        entry = Entry(inner,
+                      font=(FONT, 11),
+                      bg=FIELD,
+                      fg=TEXT,
+                      relief=FLAT,
                       bd=0,
-                      highlightthickness=0, 
+                      highlightthickness=0,
                       insertbackground=TEXT)
         entry.pack(fill=BOTH, expand=True, padx=12, ipady=9)
         entry.bind("<FocusIn>", lambda _e: border.config(bg=ACCENT))
@@ -149,12 +132,12 @@ class Requests_screen:
         inner.columnconfigure(1, weight=1)
 
         def make_button(text, delta, column):
-            btn = Label(inner, 
-                        text=text, 
-                        font=(FONT, 13, "bold"), 
-                        fg=MUTED, 
+            btn = Label(inner,
+                        text=text,
+                        font=(FONT, 13, "bold"),
+                        fg=MUTED,
                         bg=FIELD,
-                        cursor="hand2", 
+                        cursor="hand2",
                         width=3)
             btn.grid(row=0, column=column, sticky="nsew")
             btn.bind("<Button-1>", lambda _e: self._change_quantity(delta))
@@ -162,11 +145,11 @@ class Requests_screen:
             btn.bind("<Leave>", lambda _e: btn.config(fg=MUTED))
 
         make_button("−", -1, 0)
-        self.qty_lbl = Label(inner, 
-                             text="1", 
-                             font=(FONT, 12, "bold"), 
-                             fg=TEXT, 
-                             bg=FIELD, 
+        self.qty_lbl = Label(inner,
+                             text="1",
+                             font=(FONT, 12, "bold"),
+                             fg=TEXT,
+                             bg=FIELD,
                              width=3)
         self.qty_lbl.grid(row=0, column=1, sticky="nsew")
         make_button("+", 1, 2)
@@ -204,11 +187,11 @@ class Requests_screen:
             self.combo_hospital.current(0)
 
         self._caption(form, "Blood group needed", 1)
-        self.combo_group = ttk.Combobox(form, 
-                                        values=self.blood_groups, 
+        self.combo_group = ttk.Combobox(form,
+                                        values=self.blood_groups,
                                         state="readonly",
-                                        font=(FONT, 11), 
-                                        width=10, 
+                                        font=(FONT, 11),
+                                        width=10,
                                         justify="center")
         self.combo_group.grid(row=1, column=1, sticky="nsew", padx=(0, 16))
         self.combo_group.bind("<<ComboboxSelected>>", self.show_compatibility)
@@ -216,16 +199,16 @@ class Requests_screen:
         self._caption(form, "Quantity", 2)
         self._stepper(form).grid(row=1, column=2, sticky="nsew", padx=(0, 16))
 
-        self.btn_match = Button(form, 
-                                text="Match and issue", 
-                                bg=ACCENT, 
+        self.btn_match = Button(form,
+                                text="Match and issue",
+                                bg=ACCENT,
                                 fg="white",
-                                font=(FONT, 11, "bold"), 
+                                font=(FONT, 11, "bold"),
                                 relief=FLAT, bd=0,
-                                activebackground="#BE123C", 
+                                activebackground="#BE123C",
                                 activeforeground="white",
-                                cursor="hand2", 
-                                padx=18, 
+                                cursor="hand2",
+                                padx=18,
                                 command=self.process_request)
         self.btn_match.grid(row=1, column=3, sticky="nsew")
         self.btn_match.bind("<Enter>", lambda _e: self.btn_match.config(bg=ACCENT_HOVER))
@@ -233,30 +216,30 @@ class Requests_screen:
 
         message = Frame(card, bg=SURFACE)
         message.pack(fill=X, padx=28, pady=(0, 20))
-        self.hint_lbl = Label(message, 
+        self.hint_lbl = Label(message,
                               text="Choose a blood group to see which units can be used.",
-                              font=(FONT, 10), 
-                              fg=MUTED, 
-                              bg=SURFACE, 
+                              font=(FONT, 10),
+                              fg=MUTED,
+                              bg=SURFACE,
                               anchor="w")
         self.hint_lbl.pack(side=LEFT)
-        self.lbl_status = Label(message, 
-                                text="", 
-                                font=(FONT, 10, "bold"), 
-                                bg=SURFACE, 
+        self.lbl_status = Label(message,
+                                text="",
+                                font=(FONT, 10, "bold"),
+                                bg=SURFACE,
                                 anchor="e")
         self.lbl_status.pack(side=RIGHT)
 
         heading = Frame(body, bg=BG_DARK)
         heading.pack(fill=X, pady=(26, 10))
-        Label(heading, 
-              text="Matched units", 
-              font=(FONT, 14, "bold"), 
+        Label(heading,
+              text="Matched units",
+              font=(FONT, 14, "bold"),
               fg=TEXT,
               bg=BG_DARK).pack(side=LEFT)
-        Label(heading, 
-              text="Earliest expiry is issued first", 
-              font=(FONT, 10), 
+        Label(heading,
+              text="Earliest expiry is issued first",
+              font=(FONT, 10),
               fg=MUTED,
               bg=BG_DARK).pack(side=LEFT, padx=(12, 0), pady=(3, 0))
 
@@ -274,24 +257,24 @@ class Requests_screen:
         self.tree.tag_configure("ok", background=SURFACE, foreground=TEXT)
         self.tree.tag_configure("near", background=NEAR_BG, foreground=NEAR_FG)
 
-        scroll = ttk.Scrollbar(holder, 
-                               orient=VERTICAL, 
+        scroll = ttk.Scrollbar(holder,
+                               orient=VERTICAL,
                                command=self.tree.yview,
                                style="Dark.Vertical.TScrollbar")
         self.tree.configure(yscrollcommand=scroll.set)
         scroll.pack(side=RIGHT, fill=Y)
         self.tree.pack(side=LEFT, fill=BOTH, expand=True)
 
-        self.empty_lbl = Label(holder, 
+        self.empty_lbl = Label(holder,
                                text="Matched units will appear here.",
-                               font=(FONT, 12), 
-                               fg=MUTED, 
+                               font=(FONT, 12),
+                               fg=MUTED,
                                bg=SURFACE)
         self.empty_lbl.place(relx=0.5, rely=0.4, anchor=CENTER)
 
     def show_compatibility(self, event=None):
         group = self.combo_group.get()
-        groups = self.compatibility.get(group, [])
+        groups = get_compatible_donor_types(group)
         self.hint_lbl.config(text=f"{group} can receive: {', '.join(groups)}")
 
     def process_request(self):
@@ -302,43 +285,35 @@ class Requests_screen:
         requested_group = self.combo_group.get()
 
         if hospital == "" or requested_group == "":
-            self.lbl_status.config(text="Enter a hospital name and choose a blood group.", fg=ERROR)
+            self.lbl_status.config(text="Choose a hospital and a blood group.", fg=ERROR)
             self.empty_lbl.config(text="Matched units will appear here.")
             self.empty_lbl.place(relx=0.5, rely=0.4, anchor=CENTER)
             return
 
+        hospital_id = next((h["hospital_id"] for h in get_hospitals() if h["name"] == hospital), None)
+        if hospital_id is None:
+            self.lbl_status.config(text="Unknown hospital.", fg=ERROR)
+            return
+
         try:
-            first_unit = find_best_compatible_unit(requested_group)
-        except RuntimeError as error:
+            result = issue_blood(hospital_id, hospital, requested_group, self.quantity,
+                                 self.user_id, self.username, self.role)
+        except (RuntimeError, ValueError) as error:
             self.lbl_status.config(text=str(error), fg=ERROR)
             return
-        
-        if not first_unit:
+
+        allocated = result["units"]
+        if not allocated:
             self.lbl_status.config(text="No compatible units in stock.", fg=ERROR)
             self.empty_lbl.config(text="No compatible units are available right now.")
             self.empty_lbl.place(relx=0.5, rely=0.4, anchor=CENTER)
             return
 
-        hospitals = get_hospitals()
-        hospital_id = hospitals[0]["hospital_id"] if hospitals else 1
-        for h in hospitals:
-            if h["name"].lower() == hospital.lower():
-                hospital_id = h["hospital_id"]
-                break
-
-        request_id = create_request(hospital_id, hospital, requested_group, "Whole Blood", self.quantity, "Normal", self.user_id)
-
         today = datetime.date.today()
-        allocated = []
-        best = first_unit
-
         self.empty_lbl.place_forget()
-        while best and len(allocated) < self.quantity:
-            allocate_unit_to_request(request_id, best["unit_id"], self.user_id)
-            allocated.append(best)
-
+        for unit in allocated:
             try:
-                expiry = datetime.datetime.strptime(best["expiry_date"], "%Y-%m-%d").date()
+                expiry = datetime.datetime.strptime(unit["expiry_date"], "%Y-%m-%d").date()
                 days_left = (expiry - today).days
             except (ValueError, TypeError):
                 days_left = None
@@ -348,15 +323,9 @@ class Requests_screen:
             self.tree.insert(
                 "",
                 END,
-                values=(best["unit_id"], best["blood_type"], best["expiry_date"], shown_days),
+                values=(unit["unit_id"], unit["blood_type"], unit["expiry_date"], shown_days),
                 tags=(tag,),
             )
-
-            if len(allocated) < self.quantity:
-                best = find_best_compatible_unit(requested_group)
-
-        log_action(self.user_id, self.username, self.role, "Issue Blood",
-                   f"Issued {len(allocated)} {requested_group} unit(s) to {hospital}")
 
         if len(allocated) < self.quantity:
             self.lbl_status.config(

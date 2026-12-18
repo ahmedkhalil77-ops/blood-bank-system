@@ -1,6 +1,8 @@
 from tkinter import *
 from tkinter import ttk
-from database.db_manager import get_audit_logs
+from backend.audit_service import get_audit_logs
+
+#colors and fonts
 
 BG_DARK = "#14070B"
 SIDEBAR = "#1B0A12"
