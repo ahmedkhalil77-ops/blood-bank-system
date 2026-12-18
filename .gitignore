@@ -221,7 +221,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-
-# Compiled executables
-*.exe
-!cpp_engine/ds_engine.exe
